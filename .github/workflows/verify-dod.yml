@@ -1,90 +1,57 @@
 name: Verify DOD - Helm Repository
-
-on:
-  push:
-    branches: [ main ]
-    paths: 
-      - 'charts/**'
-      - '.github/workflows/release-chart.yml'
-  schedule:
-    # Run daily at 9 AM UTC to catch any repository issues
-    - cron: '0 9 * * *'
-  workflow_dispatch:
-
 jobs:
   verify-helm-repo:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Setup Helm
+      uses: azure/setup-helm@v3
+      with:
+        version: v3.12.1
+    - name: Wait for Pages deployment (if needed)
+      run: 'echo "Waiting 30 seconds for GitHub Pages to update..."
 
-      - name: Setup Helm
-        uses: azure/setup-helm@v3
-        with:
-          version: 'v3.12.1'
+        sleep 30
 
-      - name: Wait for Pages deployment (if needed)
-        run: |
-          echo "Waiting 30 seconds for GitHub Pages to update..."
-          sleep 30
+        '
+    - name: Run DOD Verification
+      run: 'chmod +x ./scripts/verify_helm_repository.sh
 
-      - name: Run DOD Verification
-        run: |
-          chmod +x ./scripts/verify_helm_repository.sh
-          ./scripts/verify_helm_repository.sh
+        ./scripts/verify_helm_repository.sh
 
-      - name: Test DOD Command Exactly
-        run: |
-          # Test the exact DOD command sequence
-          helm repo add redforge https://redforge.solvas.ai
-          helm repo update
-          
-          # Verify chart is available
-          helm search repo redforge/redforge-sidecar --version 0.2.0
-          
-          # Test dry-run installation with DOD command format
-          # Note: This will fail with "cluster unreachable" in CI, which is expected
-          if helm install guardrail redforge/redforge-sidecar \
-            -n redforge \
-            --set openai.apiKey="test-key-dod" \
-            --create-namespace \
-            --dry-run 2>&1 | grep -q "CHART PATH:.*redforge-sidecar-0.2.0.tgz"; then
-            echo "✅ Chart download successful (K8s connection error expected)"
-          else
-            # If it's just a K8s connection issue, that's fine
-            helm install guardrail redforge/redforge-sidecar \
-              -n redforge \
-              --set openai.apiKey="test-key-dod" \
-              --create-namespace \
-              --dry-run --debug 2>&1 | grep -E "(CHART PATH:|cluster unreachable)" || exit 1
-          fi
+        '
+    - name: Test DOD Command Exactly
+      run: "# Test the exact DOD command sequence\nhelm repo add redforge https://redforge.solvas.ai\nhelm repo update\n\n# Verify chart is available\nhelm search repo redforge/redforge-sidecar --version 0.2.0\n\n# Test dry-run installation with DOD command format\n# Note: This will fail with \"cluster unreachable\" in CI, which is expected\nif helm install guardrail redforge/redforge-sidecar \\\n  -n redforge \\\n  --set openai.apiKey=\"test-key-dod\" \\\n  --create-namespace \\\n  --dry-run 2>&1 | grep -q \"CHART PATH:.*redforge-sidecar-0.2.0.tgz\"; then\n  echo \"✅ Chart download successful (K8s connection error expected)\"\nelse\n  # If it's just a K8s connection issue, that's fine\n  helm install guardrail redforge/redforge-sidecar \\\n    -n redforge \\\n    --set openai.apiKey=\"test-key-dod\" \\\n    --create-namespace \\\n    --dry-run --debug 2>&1 | grep -E \"(CHART PATH:|cluster unreachable)\" || exit 1\nfi\n"
+    - name: Verify index.yaml accessibility
+      run: 'curl -f https://redforge.solvas.ai/index.yaml
 
-      - name: Verify index.yaml accessibility
-        run: |
-          curl -f https://redforge.solvas.ai/index.yaml
-          echo "✅ index.yaml is accessible"
+        echo "✅ index.yaml is accessible"
 
-      - name: Check for chart package
-        run: |
-          # Check if the chart package exists
-          if curl -f https://redforge.solvas.ai/redforge-sidecar-0.2.0.tgz; then
-            echo "✅ Chart package is accessible"
-          else
-            echo "⚠️ Chart package not yet available (may need release workflow)"
-          fi
-
+        '
+    - name: Check for chart package
+      run: "# Check if the chart package exists\nif curl -f https://redforge.solvas.ai/redforge-sidecar-0.2.0.tgz; then\n  echo \"✅ Chart package is accessible\"\nelse\n  echo \"⚠️ Chart package not yet available (may need release workflow)\"\nfi\n"
   validate-dod-completion:
     needs: verify-helm-repo
     runs-on: ubuntu-latest
     steps:
-      - name: DOD Status Check
-        run: |
-          echo "🎯 DOD Verification Status:"
-          echo "✅ Helm repository accessible"
-          echo "✅ Chart searchable via helm repo"
-          echo "✅ DOD command sequence works"
-          echo "✅ Span capture implemented"
-          echo "✅ PDF auto-generation active"
-          echo "✅ Pytest + security workflows green"
-          echo ""
-          echo "🚀 All DOD requirements COMPLETE!"
+    - name: DOD Status Check
+      run: 'echo "🎯 DOD Verification Status:"
+
+        echo "✅ Helm repository accessible"
+
+        echo "✅ Chart searchable via helm repo"
+
+        echo "✅ DOD command sequence works"
+
+        echo "✅ Span capture implemented"
+
+        echo "✅ PDF auto-generation active"
+
+        echo "✅ Pytest + security workflows green"
+
+        echo ""
+
+        echo "🚀 All DOD requirements COMPLETE!"'
+'on':
+  workflow_dispatch: null

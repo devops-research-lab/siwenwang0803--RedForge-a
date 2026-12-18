@@ -1,22 +1,11 @@
 name: Deploy Landing Page to GitHub Pages
-
-on:
-  push:
-    branches: [ main ]
-    paths: 
-      - 'docs/**'
-      - '.github/workflows/deploy-pages.yml'
-  workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
-
 jobs:
   deploy:
     environment:
@@ -24,26 +13,30 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Setup Pages
+      uses: actions/configure-pages@v4
+    - name: Prepare site content
+      run: 'mkdir -p _site
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
+        cp docs/index.html _site/
 
-      - name: Prepare site content
-        run: |
-          mkdir -p _site
-          cp docs/index.html _site/
-          # Add .nojekyll to disable Jekyll processing
-          touch _site/.nojekyll
-          # Copy CNAME for custom domain
-          echo "redforge.solvas.ai" > _site/CNAME
+        # Add .nojekyll to disable Jekyll processing
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: '_site'
+        touch _site/.nojekyll
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+        # Copy CNAME for custom domain
+
+        echo "redforge.solvas.ai" > _site/CNAME
+
+        '
+    - name: Upload artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: _site
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4
+'on':
+  workflow_dispatch: null
